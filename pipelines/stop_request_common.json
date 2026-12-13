@@ -1,0 +1,107 @@
+{
+  "name": "stop_request_common",
+  "version": "1.0",
+  "label": { "ko": "사용 중지 신청 (공통 노드)", "en": "Storage stop request (common nodes)" },
+  "description": {
+    "ko": "9장 예시를 공통 노드로 다시 짠 것. 맨 앞 본인·대리 신청, 맨 뒤 결재선. 장치가 없으면 end로 끝내고, 접수되면 notify로 알린다.",
+    "en": "The chapter 9 example rebuilt with common nodes: self/proxy request first, approval line last. Ends early when there is no device and notifies when the request is received."
+  },
+  "inputs": {},
+  "outputs": { "request_no": "string", "approvers": "list" },
+  "params": {},
+  "start": "who",
+  "nodes": [
+    {
+      "id": "who",
+      "type": "common.applicant",
+      "label": { "ko": "본인·대리 신청", "en": "Self or proxy" },
+      "config": { "version": "1.0", "params": {} },
+      "pos": [40, 120]
+    },
+    {
+      "id": "list_devices",
+      "type": "db.read",
+      "label": { "ko": "저장 장치 목록", "en": "List devices" },
+      "config": {
+        "connection": "demo",
+        "sql": "SELECT device_id, name, kind FROM devices WHERE user_id = :user_id AND status = 'active' ORDER BY device_id"
+      },
+      "pos": [320, 40]
+    },
+    {
+      "id": "has_device",
+      "type": "if",
+      "label": { "ko": "장치가 있나", "en": "Any device?" },
+      "config": { "condition": "len(value) > 0" },
+      "pos": [580, 40]
+    },
+    {
+      "id": "no_device",
+      "type": "end",
+      "label": { "ko": "장치 없음: 끝내기", "en": "End: no device" },
+      "config": { "message": "사용 중인 저장 장치가 없어 신청을 마칩니다.", "inputs": {} },
+      "pos": [840, 200]
+    },
+    {
+      "id": "pick_device",
+      "type": "ask",
+      "label": { "ko": "중지할 장치 고르기", "en": "Pick device" },
+      "config": {
+        "question": "사용 중지할 저장 장치를 고르세요.",
+        "answer_type": "choice",
+        "inputs": {},
+        "value_key": "device_id",
+        "label_key": "name"
+      },
+      "pos": [840, -60]
+    },
+    {
+      "id": "ask_reason",
+      "type": "ask",
+      "label": { "ko": "사유 받기", "en": "Ask reason" },
+      "config": { "question": "사용 중지 사유를 10자 이상 적어 주세요.", "answer_type": "text", "min_length": 10, "inputs": {} },
+      "pos": [1100, -60]
+    },
+    {
+      "id": "approval",
+      "type": "common.approval_line",
+      "label": { "ko": "결재선", "en": "Approval line" },
+      "config": { "version": "1.0", "params": { "허가부서_필수": true } },
+      "pos": [1360, 120]
+    },
+    {
+      "id": "save_request",
+      "type": "db.write",
+      "label": { "ko": "신청서 저장", "en": "Save request" },
+      "config": {
+        "connection": "demo",
+        "sql": "INSERT INTO requests (user_id, device_id, reason, approvers, status, created_at) VALUES (:user_id, :device_id, :reason, :approvers, 'submitted', datetime('now', 'localtime')) RETURNING 'REQ-' || printf('%06d', id) AS request_no"
+      },
+      "pos": [1640, 40]
+    },
+    {
+      "id": "received",
+      "type": "notify",
+      "label": { "ko": "접수 알림", "en": "Notify received" },
+      "config": { "message": "신청이 접수되었습니다. 신청번호: {data.request_no}", "inputs": { "data": "object" } },
+      "pos": [1900, 40]
+    }
+  ],
+  "edges": [
+    { "from": "who.대상자.id", "to": "list_devices.user_id" },
+    { "from": "list_devices.rows", "to": "has_device.value" },
+    { "from": "has_device.false", "to": "no_device" },
+    { "from": "has_device.true", "to": "pick_device.options" },
+    { "from": "pick_device.answer", "to": "ask_reason" },
+    { "from": "who.대상자", "to": "approval.requester" },
+    { "from": "ask_reason.answer", "to": "approval" },
+    { "from": "who.대상자.id", "to": "save_request.user_id" },
+    { "from": "pick_device.answer", "to": "save_request.device_id" },
+    { "from": "ask_reason.answer", "to": "save_request.reason" },
+    { "from": "approval.approvers", "to": "save_request.approvers" },
+    { "from": "save_request.returned", "to": "received.data" },
+    { "from": "save_request.returned.request_no", "to": "$out.request_no" },
+    { "from": "approval.approvers", "to": "$out.approvers" }
+  ],
+  "layout": { "$in": [-220, 120], "$out": [2160, 120] }
+}

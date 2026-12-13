@@ -1,0 +1,40 @@
+{
+  "name": "branch_demo",
+  "version": "1.0",
+  "description": "갈림길 연습: if로 합격/불합격, switch로 등급별 안내. 고르지 않은 쪽은 건너뛴다.",
+  "inputs": { "score": "number" },
+  "outputs": { "result": "string", "grade_message": "string" },
+  "start": "pass_check",
+  "nodes": [
+    { "id": "pass_check", "type": "if", "config": { "condition": "value >= 60" }, "pos": [260, 40] },
+    { "id": "msg_pass", "type": "const", "config": { "value": "합격", "type": "string" }, "pos": [500, 0] },
+    { "id": "msg_fail", "type": "const", "config": { "value": "불합격", "type": "string" }, "pos": [500, 100] },
+    {
+      "id": "grade",
+      "type": "switch",
+      "config": {
+        "expr": "\"A\" if value >= 90 else (\"B\" if value >= 70 else \"C\")",
+        "cases": { "A": "excellent", "B": "good" }
+      },
+      "pos": [260, 240]
+    },
+    { "id": "msg_a", "type": "const", "config": { "value": "아주 잘했어요", "type": "string" }, "pos": [500, 200] },
+    { "id": "msg_b", "type": "const", "config": { "value": "잘했어요", "type": "string" }, "pos": [500, 290] },
+    { "id": "msg_c", "type": "const", "config": { "value": "다음에 더 잘해 봐요", "type": "string" }, "pos": [500, 380] }
+  ],
+  "edges": [
+    { "from": "$in.score", "to": "pass_check.value" },
+    { "from": "pass_check.true", "to": "msg_pass" },
+    { "from": "pass_check.false", "to": "msg_fail" },
+    { "from": "msg_pass.value", "to": "$out.result" },
+    { "from": "msg_fail.value", "to": "$out.result" },
+    { "from": "$in.score", "to": "grade.value" },
+    { "from": "grade.excellent", "to": "msg_a" },
+    { "from": "grade.good", "to": "msg_b" },
+    { "from": "grade.default", "to": "msg_c" },
+    { "from": "msg_a.value", "to": "$out.grade_message" },
+    { "from": "msg_b.value", "to": "$out.grade_message" },
+    { "from": "msg_c.value", "to": "$out.grade_message" }
+  ],
+  "layout": { "$in": [20, 150], "$out": [760, 150] }
+}

@@ -1,0 +1,173 @@
+{
+  "name": "random_pick5",
+  "version": "1.0",
+  "description": "숫자를 넣으면 노드 5개가 1~60 중에서 서로 겹치지 않게 하나씩 골라 띄어쓰기로 이어 보여 준다.",
+  "inputs": {
+    "n": "number"
+  },
+  "outputs": {
+    "result": "string"
+  },
+  "params": {},
+  "start": "pick1",
+  "nodes": [
+    {
+      "id": "pick1",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x < 60) SELECT x AS num FROM n WHERE :n IS NOT NULL ORDER BY random() LIMIT 1",
+        "required": true
+      },
+      "pos": [
+        290.0,
+        100.0
+      ]
+    },
+    {
+      "id": "pick2",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x < 60) SELECT x AS num FROM n WHERE x NOT IN (:a) ORDER BY random() LIMIT 1",
+        "required": true
+      },
+      "pos": [
+        520.0,
+        140.0
+      ]
+    },
+    {
+      "id": "pick3",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x < 60) SELECT x AS num FROM n WHERE x NOT IN (:a, :b) ORDER BY random() LIMIT 1",
+        "required": true
+      },
+      "pos": [
+        750.0,
+        180.0
+      ]
+    },
+    {
+      "id": "pick4",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x < 60) SELECT x AS num FROM n WHERE x NOT IN (:a, :b, :c) ORDER BY random() LIMIT 1",
+        "required": true
+      },
+      "pos": [
+        980.0,
+        220.0
+      ]
+    },
+    {
+      "id": "pick5",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x < 60) SELECT x AS num FROM n WHERE x NOT IN (:a, :b, :c, :d) ORDER BY random() LIMIT 1",
+        "required": true
+      },
+      "pos": [
+        1210.0,
+        260.0
+      ]
+    },
+    {
+      "id": "join",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "SELECT CAST(:a AS TEXT) || ' ' || :b || ' ' || :c || ' ' || :d || ' ' || :e AS text",
+        "required": true
+      },
+      "pos": [
+        1400.0,
+        300.0
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "$in.n",
+      "to": "pick1.n"
+    },
+    {
+      "from": "pick1.row.num",
+      "to": "pick2.a"
+    },
+    {
+      "from": "pick1.row.num",
+      "to": "pick3.a"
+    },
+    {
+      "from": "pick2.row.num",
+      "to": "pick3.b"
+    },
+    {
+      "from": "pick1.row.num",
+      "to": "pick4.a"
+    },
+    {
+      "from": "pick2.row.num",
+      "to": "pick4.b"
+    },
+    {
+      "from": "pick3.row.num",
+      "to": "pick4.c"
+    },
+    {
+      "from": "pick1.row.num",
+      "to": "pick5.a"
+    },
+    {
+      "from": "pick2.row.num",
+      "to": "pick5.b"
+    },
+    {
+      "from": "pick3.row.num",
+      "to": "pick5.c"
+    },
+    {
+      "from": "pick4.row.num",
+      "to": "pick5.d"
+    },
+    {
+      "from": "pick1.row.num",
+      "to": "join.a"
+    },
+    {
+      "from": "pick2.row.num",
+      "to": "join.b"
+    },
+    {
+      "from": "pick3.row.num",
+      "to": "join.c"
+    },
+    {
+      "from": "pick4.row.num",
+      "to": "join.d"
+    },
+    {
+      "from": "pick5.row.num",
+      "to": "join.e"
+    },
+    {
+      "from": "join.row.text",
+      "to": "$out.result"
+    }
+  ],
+  "layout": {
+    "$in": [
+      20.0,
+      60.0
+    ],
+    "$out": [
+      1600.0,
+      300.0
+    ]
+  }
+}

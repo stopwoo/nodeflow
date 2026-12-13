@@ -1,0 +1,49 @@
+{
+  "name": "approval_line",
+  "version": "1.0",
+  "description": "공통 결재선. 여러 신청 화면에서 subflow로 가져다 쓰고, 화면마다 params만 바꾼다.",
+  "register_as": "approval.common",
+  "inputs": {
+    "requester": "object"
+  },
+  "outputs": {
+    "approvers": "list"
+  },
+  "params": {
+    "허가부서_필수": false
+  },
+  "start": "line",
+  "nodes": [
+    {
+      "id": "line",
+      "type": "approval.line",
+      "config": {
+        "허가부서_필수": "{{params.허가부서_필수}}"
+      },
+      "pos": [
+        300.0,
+        80.0
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "$in.requester",
+      "to": "line.requester"
+    },
+    {
+      "from": "line.approvers",
+      "to": "$out.approvers"
+    }
+  ],
+  "layout": {
+    "$in": [
+      40.0,
+      80.0
+    ],
+    "$out": [
+      580.0,
+      -78.0
+    ]
+  }
+}

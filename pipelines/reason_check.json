@@ -1,0 +1,50 @@
+{
+  "name": "reason_check",
+  "version": "1.0",
+  "description": "사유를 받고 LLM(연습용 가짜)이 충분한지 판정한다. storage_stop_request의 loop 안에서 최대 3번 돈다.",
+  "inputs": { "device": "object", "attempt": "number?", "previous": "any?" },
+  "outputs": { "reason": "string", "verdict": "string", "feedback": "string" },
+  "start": "ask_reason",
+  "nodes": [
+    {
+      "id": "ask_reason",
+      "type": "ask",
+      "config": {
+        "question": "[{attempt}/3회] '{device.name}' 장치를 사용 중지하려는 사유를 적어 주세요. {previous.feedback}",
+        "inputs": { "device": "object", "attempt": "number?", "previous": "any?" },
+        "required": true
+      },
+      "pos": [280, 60]
+    },
+    {
+      "id": "check_reason",
+      "type": "llm",
+      "config": {
+        "provider": "fake",
+        "fake": "functions.fake_llm:judge_reason",
+        "system": "너는 저장 장치 사용 중지 사유를 검토한다. 사유가 충분하면 OK, 부족하면 LOOP와 보완 안내를 JSON으로 답한다.",
+        "prompt": "사유: {text}",
+        "prompt_version": "reason-v1",
+        "output_schema": {
+          "type": "object",
+          "required": ["verdict", "feedback"],
+          "properties": {
+            "verdict": { "type": "string", "enum": ["OK", "LOOP"] },
+            "feedback": { "type": "string" }
+          }
+        }
+      },
+      "pos": [540, 60]
+    }
+  ],
+  "edges": [
+    { "from": "$in.device", "to": "ask_reason.device" },
+    { "from": "$in.attempt", "to": "ask_reason.attempt" },
+    { "from": "$in.previous", "to": "ask_reason.previous" },
+    { "from": "ask_reason.answer", "to": "check_reason.text" },
+    { "from": "ask_reason.answer", "to": "$out.reason" },
+    { "from": "check_reason.json.verdict", "to": "$out.verdict" },
+    { "from": "check_reason.json.feedback", "to": "$out.feedback" }
+  ],
+  "layout": { "$in": [30, 60], "$out": [800, 60] }
+}

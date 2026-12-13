@@ -1,0 +1,89 @@
+{
+  "name": "applicant",
+  "version": "1.0",
+  "label": { "ko": "본인·대리 신청", "en": "Self or proxy request" },
+  "description": {
+    "ko": "본인 신청인지 대리 신청인지 묻고, 대리면 실제 대상자를 찾는다. 신청 화면 맨 앞에 둔다. 로그인한 사용자 id는 공용 정보(context)의 user_id에서 읽는다.",
+    "en": "Asks whether this is a self or proxy request and, for a proxy, finds the actual person. Goes at the start of a request screen. Reads the signed-in user id from context.user_id."
+  },
+  "inputs": {},
+  "outputs": { "신청자": "object", "대상자": "object" },
+  "params": {},
+  "start": "me_id",
+  "nodes": [
+    {
+      "id": "me_id",
+      "type": "context.get",
+      "label": { "ko": "로그인한 사용자", "en": "Signed-in user" },
+      "config": { "key": "user_id", "type": "string" },
+      "pos": [40, 80]
+    },
+    {
+      "id": "me",
+      "type": "db.read",
+      "label": { "ko": "신청자 조회", "en": "Look up requester" },
+      "config": { "connection": "demo", "sql": "SELECT * FROM users WHERE id = :user_id", "required": true },
+      "pos": [300, 80]
+    },
+    {
+      "id": "mode",
+      "type": "ask",
+      "label": { "ko": "본인인지 대리인지 묻기", "en": "Self or proxy?" },
+      "config": {
+        "question": "{data.name}님, 본인 신청인가요, 대리 신청인가요?",
+        "answer_type": "choice",
+        "choices": ["본인", "대리"],
+        "inputs": { "data": "object" }
+      },
+      "pos": [560, -40]
+    },
+    {
+      "id": "is_proxy",
+      "type": "if",
+      "label": { "ko": "대리 신청인가", "en": "Is proxy?" },
+      "config": { "condition": "value == \"대리\"" },
+      "pos": [820, -40]
+    },
+    {
+      "id": "target_id",
+      "type": "ask",
+      "label": { "ko": "대상자 사번 묻기", "en": "Ask target id" },
+      "config": { "question": "대신 신청할 분의 사번(id)을 적어 주세요. 예: u2", "answer_type": "text", "inputs": {} },
+      "pos": [1080, -160]
+    },
+    {
+      "id": "target",
+      "type": "db.read",
+      "label": { "ko": "대상자 조회", "en": "Look up target" },
+      "config": { "connection": "demo", "sql": "SELECT * FROM users WHERE id = :user_id", "required": false },
+      "pos": [1340, -160]
+    },
+    {
+      "id": "found",
+      "type": "if",
+      "label": { "ko": "대상자를 찾았나", "en": "Found?" },
+      "config": { "condition": "value" },
+      "pos": [1600, -160]
+    },
+    {
+      "id": "not_found",
+      "type": "end",
+      "label": { "ko": "못 찾아서 끝내기", "en": "End: not found" },
+      "config": { "message": "입력한 사번의 사람을 찾지 못해 신청을 마칩니다. 사번을 확인한 뒤 처음부터 다시 신청해 주세요.", "inputs": {} },
+      "pos": [1860, -60]
+    }
+  ],
+  "edges": [
+    { "from": "me_id.value", "to": "me.user_id" },
+    { "from": "me.row", "to": "mode.data" },
+    { "from": "mode.answer", "to": "is_proxy.value" },
+    { "from": "is_proxy.true", "to": "target_id" },
+    { "from": "target_id.answer", "to": "target.user_id" },
+    { "from": "target.row", "to": "found.value" },
+    { "from": "found.false", "to": "not_found" },
+    { "from": "me.row", "to": "$out.신청자" },
+    { "from": "found.true", "to": "$out.대상자" },
+    { "from": "me.row", "to": "$out.대상자" }
+  ],
+  "layout": { "$in": [-200, 80], "$out": [1860, 140] }
+}

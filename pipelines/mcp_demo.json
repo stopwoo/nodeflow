@@ -1,0 +1,238 @@
+{
+  "name": "mcp_demo",
+  "label": {
+    "ko": "MCP 사용 중지 신청 (예시)",
+    "en": "MCP stop request (example)"
+  },
+  "version": "1.0",
+  "description": {
+    "ko": "설계서 15-4 예시: 질문 → MCP 조회 → 질문 → AI 판정 → MCP 저장 → 결재선. 가짜 MCP 서버(demo)와 가짜 LLM으로 돈다.",
+    "en": "Design 15-4 example: ask → MCP lookup → ask → AI judge → MCP save → approval line. Runs on the fake MCP server and fake LLM."
+  },
+  "inputs": {
+    "user_id": "string"
+  },
+  "outputs": {
+    "request_no": "string",
+    "approvers": "list"
+  },
+  "params": {},
+  "start": "who",
+  "nodes": [
+    {
+      "id": "who",
+      "type": "mcp.call",
+      "config": {
+        "connection": "demo",
+        "tool": "get_user"
+      },
+      "note": "1. 신청자 정보 (MCP)",
+      "pos": [
+        230,
+        120
+      ]
+    },
+    {
+      "id": "ask_kind",
+      "type": "ask",
+      "config": {
+        "question": "{data.name}님, 어떤 저장 장치를 사용 중지할까요?",
+        "answer_type": "choice",
+        "choices": [
+          {
+            "value": "usb",
+            "label": "USB 메모리"
+          },
+          {
+            "value": "hdd",
+            "label": "외장 하드"
+          }
+        ],
+        "inputs": {
+          "data": "object"
+        }
+      },
+      "note": "2. 질문: 장치 종류",
+      "pos": [
+        470,
+        20
+      ]
+    },
+    {
+      "id": "find",
+      "type": "mcp.call",
+      "config": {
+        "connection": "demo",
+        "tool": "list_devices"
+      },
+      "note": "3. MCP 조회: 그 종류의 장치 목록",
+      "pos": [
+        710,
+        120
+      ]
+    },
+    {
+      "id": "pick",
+      "type": "ask",
+      "config": {
+        "question": "사용 중지할 장치를 고르세요.",
+        "answer_type": "choice",
+        "inputs": {},
+        "value_key": "device_id",
+        "label_key": "name"
+      },
+      "note": "4. 질문: 장치 고르기",
+      "pos": [
+        950,
+        20
+      ]
+    },
+    {
+      "id": "ask_reason",
+      "type": "ask",
+      "config": {
+        "question": "'{device.name}' 장치를 사용 중지하려는 사유를 적어 주세요.",
+        "answer_type": "text",
+        "inputs": {
+          "device": "object"
+        }
+      },
+      "note": "5. 질문: 사유",
+      "pos": [
+        1190,
+        120
+      ]
+    },
+    {
+      "id": "judge",
+      "type": "llm",
+      "config": {
+        "template": "judge",
+        "condition": "장치를 더 쓰지 않는 이유가 10자 이상 구체적으로 적혀 있다",
+        "provider": "fake",
+        "fake": "functions.fake_llm:judge",
+        "prompt_version": "mcp-demo-v1"
+      },
+      "note": "6. AI 판정: OK면 저장, LOOP면 안내하고 끝",
+      "pos": [
+        1430,
+        120
+      ]
+    },
+    {
+      "id": "not_enough",
+      "type": "end",
+      "config": {
+        "message": "사유가 충분하지 않아 신청을 멈춥니다. {data.reason}",
+        "inputs": {
+          "data": "object"
+        }
+      },
+      "note": "사유 부족: 안내하고 끝",
+      "pos": [
+        1690,
+        240
+      ]
+    },
+    {
+      "id": "save",
+      "type": "mcp.call",
+      "config": {
+        "connection": "demo",
+        "tool": "save_stop_request"
+      },
+      "note": "7. MCP 저장: 신청 번호",
+      "pos": [
+        1690,
+        40
+      ]
+    },
+    {
+      "id": "approval",
+      "type": "subflow",
+      "config": {
+        "pipeline": "approval_line.json",
+        "params": {
+          "허가부서_필수": true
+        }
+      },
+      "note": "8. 결재선 (허가부서 필수)",
+      "pos": [
+        1930,
+        40
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "$in.user_id",
+      "to": "who.user_id"
+    },
+    {
+      "from": "who.result",
+      "to": "ask_kind.data"
+    },
+    {
+      "from": "$in.user_id",
+      "to": "find.user_id"
+    },
+    {
+      "from": "ask_kind.answer",
+      "to": "find.kind"
+    },
+    {
+      "from": "find.result.devices",
+      "to": "pick.options"
+    },
+    {
+      "from": "pick.selected",
+      "to": "ask_reason.device"
+    },
+    {
+      "from": "ask_reason.answer",
+      "to": "judge.text"
+    },
+    {
+      "from": "judge.LOOP",
+      "to": "not_enough.data"
+    },
+    {
+      "from": "$in.user_id",
+      "to": "save.user_id"
+    },
+    {
+      "from": "pick.answer",
+      "to": "save.device_id"
+    },
+    {
+      "from": "judge.OK.text",
+      "to": "save.reason"
+    },
+    {
+      "from": "who.result",
+      "to": "approval.requester"
+    },
+    {
+      "from": "save.result",
+      "to": "approval"
+    },
+    {
+      "from": "save.result.request_no",
+      "to": "$out.request_no"
+    },
+    {
+      "from": "approval.approvers",
+      "to": "$out.approvers"
+    }
+  ],
+  "layout": {
+    "$in": [
+      0,
+      120
+    ],
+    "$out": [
+      2180,
+      60
+    ]
+  }
+}

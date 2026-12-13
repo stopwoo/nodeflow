@@ -1,0 +1,85 @@
+{
+  "name": "add_three",
+  "version": "1.0",
+  "description": "1단계 확인용: 숫자 더하기 노드 3개를 이어 a+b+c+d를 만든다.",
+  "inputs": {
+    "a": "number",
+    "b": "number",
+    "c": "number",
+    "d": "number"
+  },
+  "outputs": {
+    "sum": "number"
+  },
+  "params": {},
+  "start": "add1",
+  "nodes": [
+    {
+      "id": "add1",
+      "type": "math.add",
+      "config": {},
+      "pos": [
+        234.0,
+        -53.0
+      ]
+    },
+    {
+      "id": "add2",
+      "type": "math.add",
+      "config": {},
+      "pos": [
+        593.0,
+        -129.0
+      ]
+    },
+    {
+      "id": "add3",
+      "type": "math.add",
+      "config": {},
+      "pos": [
+        797.0,
+        -32.0
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "$in.a",
+      "to": "add1.a"
+    },
+    {
+      "from": "$in.b",
+      "to": "add1.b"
+    },
+    {
+      "from": "add1.sum",
+      "to": "add2.a"
+    },
+    {
+      "from": "$in.c",
+      "to": "add2.b"
+    },
+    {
+      "from": "add2.sum",
+      "to": "add3.a"
+    },
+    {
+      "from": "$in.d",
+      "to": "add3.b"
+    },
+    {
+      "from": "add3.sum",
+      "to": "$out.sum"
+    }
+  ],
+  "layout": {
+    "$in": [
+      20.0,
+      120.0
+    ],
+    "$out": [
+      983.0,
+      287.0
+    ]
+  }
+}

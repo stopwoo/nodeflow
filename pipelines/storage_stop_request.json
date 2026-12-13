@@ -1,0 +1,171 @@
+{
+  "name": "storage_stop_request",
+  "version": "1.0",
+  "description": "전산 저장 장치 사용 중지 신청 (설계서 9장 예시, 가짜 데이터).",
+  "inputs": {
+    "user_id": "string"
+  },
+  "outputs": {
+    "request_no": "string",
+    "approvers": "list"
+  },
+  "params": {},
+  "start": "get_user",
+  "nodes": [
+    {
+      "id": "get_user",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "SELECT * FROM users WHERE id = :user_id",
+        "required": true
+      },
+      "note": "1. 신청자 정보 조회",
+      "pos": [
+        210.0,
+        18.0
+      ],
+      "collapsed": true
+    },
+    {
+      "id": "list_devices",
+      "type": "db.read",
+      "config": {
+        "connection": "demo",
+        "sql": "SELECT device_id, name, kind FROM devices WHERE user_id = :user_id AND status = 'active' ORDER BY device_id",
+        "required": true
+      },
+      "note": "2. 신청자의 저장 장치 목록 조회",
+      "pos": [
+        210.0,
+        128.0
+      ],
+      "collapsed": true
+    },
+    {
+      "id": "pick_device",
+      "type": "ask",
+      "config": {
+        "question": "{data.name}님, 사용 중지할 저장 장치를 고르세요.",
+        "inputs": {
+          "data": "object"
+        },
+        "value_key": "device_id",
+        "label_key": "name"
+      },
+      "note": "3. 목록에서 중지할 장치 선택",
+      "pos": [
+        470.0,
+        18.0
+      ],
+      "collapsed": true
+    },
+    {
+      "id": "reason_loop",
+      "type": "loop",
+      "config": {
+        "pipeline": "reason_check.json",
+        "mode": "until",
+        "max": 3,
+        "until": "verdict == \"OK\"",
+        "limit_message": "사유를 3번 받았지만 충분하지 않아 신청을 멈춥니다. 사용 중지 사유 작성 안내를 확인한 뒤 처음부터 다시 신청해 주세요."
+      },
+      "note": "4~6. 사유 받기 → LLM 판정 → OK가 아니면 다시 (최대 3회)",
+      "pos": [
+        730.0,
+        64.0
+      ],
+      "collapsed": true
+    },
+    {
+      "id": "approval",
+      "type": "subflow",
+      "config": {
+        "pipeline": "approval_line.json",
+        "params": {
+          "허가부서_필수": true
+        }
+      },
+      "note": "7. 공통 결재선 (허가부서 필수)",
+      "pos": [
+        730.0,
+        142.0
+      ],
+      "collapsed": true
+    },
+    {
+      "id": "save_request",
+      "type": "db.write",
+      "config": {
+        "connection": "demo",
+        "sql": "INSERT INTO requests (user_id, device_id, reason, approvers, status, created_at) VALUES (:user_id, :device_id, :reason, :approvers, 'submitted', datetime('now', 'localtime')) RETURNING 'REQ-' || printf('%06d', id) AS request_no"
+      },
+      "note": "8. 신청서 저장, 신청번호 반환",
+      "pos": [
+        990.0,
+        9.0
+      ],
+      "collapsed": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "$in.user_id",
+      "to": "get_user.user_id"
+    },
+    {
+      "from": "$in.user_id",
+      "to": "list_devices.user_id"
+    },
+    {
+      "from": "get_user.row",
+      "to": "pick_device.data"
+    },
+    {
+      "from": "list_devices.rows",
+      "to": "pick_device.options"
+    },
+    {
+      "from": "pick_device.selected",
+      "to": "reason_loop.device"
+    },
+    {
+      "from": "get_user.row",
+      "to": "approval.requester"
+    },
+    {
+      "from": "$in.user_id",
+      "to": "save_request.user_id"
+    },
+    {
+      "from": "pick_device.answer",
+      "to": "save_request.device_id"
+    },
+    {
+      "from": "reason_loop.done.reason",
+      "to": "save_request.reason"
+    },
+    {
+      "from": "approval.approvers",
+      "to": "save_request.approvers"
+    },
+    {
+      "from": "save_request.returned.request_no",
+      "to": "$out.request_no"
+    },
+    {
+      "from": "approval.approvers",
+      "to": "$out.approvers"
+    }
+  ],
+  "layout": {
+    "$in": [
+      0.0,
+      0.0
+    ],
+    "$out": [
+      1250.0,
+      29.0
+    ]
+  }
+}

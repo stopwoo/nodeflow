@@ -1,0 +1,53 @@
+{
+  "name": "approval_line",
+  "version": "1.0",
+  "label": { "ko": "결재선", "en": "Approval line" },
+  "description": {
+    "ko": "결재선을 세운다. 허가부서_필수가 true인데 허가 부서가 비어 있으면 목록에서 고르게 묻는다. 신청 화면 맨 뒤에 둔다.",
+    "en": "Builds the approval line. If 허가부서_필수 is true and no permit department is given, asks the user to pick one. Goes at the end of a request screen."
+  },
+  "inputs": { "requester": "object", "허가부서": "string?" },
+  "outputs": { "approvers": "list" },
+  "params": { "허가부서_필수": false },
+  "start": "need_dept",
+  "nodes": [
+    {
+      "id": "need_dept",
+      "type": "if",
+      "label": { "ko": "허가 부서를 물어야 하나", "en": "Need permit dept?" },
+      "config": { "condition": "{{params.허가부서_필수}} and not value" },
+      "pos": [300, 60]
+    },
+    {
+      "id": "dept_list",
+      "type": "const",
+      "label": { "ko": "허가 부서 목록", "en": "Permit departments" },
+      "config": { "value": ["정보보호팀", "보안관제팀", "인프라운영팀"], "type": "list" },
+      "pos": [560, -60]
+    },
+    {
+      "id": "pick_dept",
+      "type": "ask",
+      "label": { "ko": "허가 부서 고르기", "en": "Pick permit dept" },
+      "config": { "question": "허가 부서를 골라 주세요", "answer_type": "choice", "inputs": {} },
+      "pos": [820, -60]
+    },
+    {
+      "id": "line",
+      "type": "approval.line",
+      "label": { "ko": "결재선 만들기", "en": "Build line" },
+      "config": { "허가부서_필수": "{{params.허가부서_필수}}" },
+      "pos": [1080, 120]
+    }
+  ],
+  "edges": [
+    { "from": "$in.허가부서", "to": "need_dept.value" },
+    { "from": "need_dept.true", "to": "dept_list" },
+    { "from": "dept_list.value", "to": "pick_dept.options" },
+    { "from": "pick_dept.answer", "to": "line.허가부서" },
+    { "from": "need_dept.false", "to": "line.허가부서" },
+    { "from": "$in.requester", "to": "line.requester" },
+    { "from": "line.approvers", "to": "$out.approvers" }
+  ],
+  "layout": { "$in": [40, 120], "$out": [1340, 120] }
+}

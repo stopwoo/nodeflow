@@ -1,0 +1,30 @@
+[project]
+name = "nodeflow"
+version = "0.1.0"
+description = "노드 기반 파이프라인 도구 (학습용)"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6",
+    "sqlalchemy>=2.0",
+    "httpx>=0.27",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# 설계서 13-13: 1차 지원 DB 드라이버 (SQLite는 파이썬 기본 내장). MS SQL은 Microsoft ODBC 드라이버도 따로 설치
+db = ["psycopg[binary]>=3.1", "pymysql>=1.1", "oracledb>=2.0", "pyodbc>=5.0"]
+
+[project.scripts]
+nodeflow = "nodeflow.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["nodeflow*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

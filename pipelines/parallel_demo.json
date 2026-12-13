@@ -1,0 +1,31 @@
+{
+  "name": "parallel_demo",
+  "version": "1.0",
+  "description": "동시 실행 연습: 서로 상관없는 느린 노드 두 개(각 1초)가 함께 돌아 약 1초 만에 끝난다.",
+  "inputs": { "x": "number" },
+  "outputs": { "total": "number" },
+  "start": "slow_a",
+  "nodes": [
+    {
+      "id": "slow_a",
+      "type": "code",
+      "config": { "function": "functions.demo:slow_double", "inputs": { "x": "number" }, "outputs": { "y": "number" } },
+      "pos": [260, 20]
+    },
+    {
+      "id": "slow_b",
+      "type": "code",
+      "config": { "function": "functions.demo:slow_double", "inputs": { "x": "number" }, "outputs": { "y": "number" } },
+      "pos": [260, 180]
+    },
+    { "id": "join", "type": "math.add", "pos": [500, 100] }
+  ],
+  "edges": [
+    { "from": "$in.x", "to": "slow_a.x" },
+    { "from": "$in.x", "to": "slow_b.x" },
+    { "from": "slow_a.y", "to": "join.a" },
+    { "from": "slow_b.y", "to": "join.b" },
+    { "from": "join.sum", "to": "$out.total" }
+  ],
+  "layout": { "$in": [20, 100], "$out": [740, 100] }
+}
